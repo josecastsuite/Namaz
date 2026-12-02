@@ -500,7 +500,18 @@ public class MainActivity extends Activity {
         Zikirler.Zikir s = zikir.secili();
         halka.ayarla(s != null ? s.sayi : 0, s != null ? s.hedef : 33, s != null ? s.ad : null);
         int bugun = zikir.bugunToplam();
-        bugunToplam.setText(bugun > 0 ? "Kayıtlar • Bugün " + bugun : "Kayıtlar");
+        if (bugun > 0) {
+            // Iki satir: "Kayitlar" ve altinda kucuk "Bugun: 233" (yazi kesilmez)
+            String ust = "Kayıtlar", alt = "Bugün: " + bugun;
+            android.text.SpannableString y = new android.text.SpannableString(ust + "\n" + alt);
+            int bas = ust.length() + 1;
+            y.setSpan(new android.text.style.RelativeSizeSpan(0.82f), bas, y.length(), 0);
+            y.setSpan(new android.text.style.StyleSpan(android.graphics.Typeface.NORMAL), bas, y.length(), 0);
+            y.setSpan(new android.text.style.ForegroundColorSpan(getColor(R.color.gri)), bas, y.length(), 0);
+            bugunToplam.setText(y);
+        } else {
+            bugunToplam.setText("Kayıtlar");
+        }
 
         // Ust siradaki zikirler + ekle dugmesi
         zikirler.removeAllViews();
