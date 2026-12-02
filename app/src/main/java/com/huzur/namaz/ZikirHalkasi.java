@@ -29,7 +29,7 @@ public class ZikirHalkasi extends View {
 
     private int sayi = 0;
     private int hedef = 33;
-    private String ad = "Sübhanallah";
+    private String ad = null;   // null: henuz zikir yok
 
     private float cx, cy, r;
     private float basX, basY;
@@ -84,6 +84,20 @@ public class ZikirHalkasi extends View {
         float halka = r - iz.getStrokeWidth() / 2f - r * 0.06f;
         kutu.set(cx - halka, cy - halka, cx + halka, cy + halka);
         c.drawCircle(cx, cy, halka, iz);
+
+        if (ad == null) {
+            // Bos durum: zikir eklemeye davet
+            sayiYazi.setTextSize(r * 0.42f);
+            Paint.FontMetrics fm = sayiYazi.getFontMetrics();
+            float taban = cy - (fm.ascent + fm.descent) / 2f - r * 0.12f;
+            sayiYazi.setColor(ALTIN);
+            c.drawText("+", cx, taban, sayiYazi);
+            sayiYazi.setColor(YESIL);
+            c.drawText("Zikir ekleyin", cx, taban + r * 0.26f, adYazi);
+            c.drawText("Dokunarak başlayın", cx, taban + r * 0.40f, ipucu);
+            return;
+        }
+
         int h = hedef > 0 ? hedef : 33;
         float aci = (sayi % h) * 360f / h;
         if (aci > 0) c.drawArc(kutu, -90, aci, false, yay);
@@ -99,8 +113,14 @@ public class ZikirHalkasi extends View {
         float sayiTaban = cy - (fm.ascent + fm.descent) / 2f - r * 0.06f;
         c.drawText(s, cx, sayiTaban, sayiYazi);
 
-        c.drawText(ad, cx, sayiTaban + r * 0.24f, adYazi);
-        c.drawText("Dokunarak say", cx, sayiTaban + r * 0.38f, ipucu);
+        String gorunen = ad;
+        float adSinir = halka * 1.6f;
+        while (adYazi.measureText(gorunen) > adSinir && gorunen.length() > 4) {
+            gorunen = gorunen.substring(0, gorunen.length() - 2) + "…";
+            gorunen = gorunen.replace("……", "…");
+        }
+        c.drawText(gorunen, cx, sayiTaban + r * 0.24f, adYazi);
+        c.drawText(sayi % h + " / " + h, cx, sayiTaban + r * 0.38f, ipucu);
     }
 
     private boolean icinde(MotionEvent e) {

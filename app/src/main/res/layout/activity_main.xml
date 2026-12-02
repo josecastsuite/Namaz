@@ -228,53 +228,18 @@
             android:paddingBottom="16dp"
             android:visibility="gone">
 
-            <LinearLayout
-                android:id="@+id/zikirler"
+            <HorizontalScrollView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="horizontal">
+                android:overScrollMode="never"
+                android:scrollbars="none">
 
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="44dp"
-                    android:layout_weight="1"
-                    android:background="@drawable/bg_cip"
-                    android:gravity="center"
-                    android:maxLines="1"
-                    android:tag="Sübhanallah"
-                    android:text="Sübhanallah"
-                    android:textColor="@color/cip_yazi"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="44dp"
-                    android:layout_marginLeft="6dp"
-                    android:layout_weight="1"
-                    android:background="@drawable/bg_cip"
-                    android:gravity="center"
-                    android:maxLines="1"
-                    android:tag="Elhamdülillah"
-                    android:text="Elhamdülillah"
-                    android:textColor="@color/cip_yazi"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="44dp"
-                    android:layout_marginLeft="6dp"
-                    android:layout_weight="1"
-                    android:background="@drawable/bg_cip"
-                    android:gravity="center"
-                    android:maxLines="1"
-                    android:tag="Allahu Ekber"
-                    android:text="Allahu Ekber"
-                    android:textColor="@color/cip_yazi"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
+                <LinearLayout
+                    android:id="@+id/zikirler"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal" />
+            </HorizontalScrollView>
 
             <com.huzur.namaz.ZikirHalkasi
                 android:id="@+id/halka"
@@ -369,9 +334,10 @@
                     android:layout_weight="1"
                     android:background="@drawable/bg_dugme"
                     android:gravity="center"
-                    android:text="Bugün toplam: 0"
+                    android:text="Kayıtlar"
                     android:textColor="@color/yesil"
-                    android:textSize="15sp" />
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
             </LinearLayout>
 
             <TextView
@@ -379,7 +345,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
                 android:gravity="center"
-                android:text="Sayı telefonda saklanır, kapatıp açsanız da kaldığı yerden devam eder."
+                android:text="Zikre uzun basarak düzenleyebilir ya da silebilirsiniz."
                 android:textColor="@color/gri_acik"
                 android:textSize="12sp" />
         </LinearLayout>

@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingLeft="24dp"
+    android:paddingTop="8dp"
+    android:paddingRight="24dp">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Zikrin adı"
+        android:textColor="@color/gri"
+        android:textSize="14sp" />
+
+    <EditText
+        android:id="@+id/zikirAdi"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:hint="Örn: Estağfirullah"
+        android:imeOptions="actionDone"
+        android:inputType="textCapSentences"
+        android:maxLength="30"
+        android:maxLines="1"
+        android:textColor="@color/yesil"
+        android:textSize="19sp" />
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="14dp"
+        android:text="Hedef"
+        android:textColor="@color/gri"
+        android:textSize="14sp" />
+
+    <LinearLayout
+        android:id="@+id/hizliHedef"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:orientation="horizontal" />
+
+    <EditText
+        android:id="@+id/hedefSayi"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:hint="ya da başka bir sayı yazın"
+        android:inputType="number"
+        android:maxLength="6"
+        android:maxLines="1"
+        android:textColor="@color/yesil"
+        android:textSize="19sp" />
+</LinearLayout>

@@ -21,6 +21,7 @@ import android.view.GestureDetector;
 import android.view.LayoutInflater;
 import android.view.MotionEvent;
 import android.view.View;
+import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
@@ -58,11 +59,11 @@ public class MainActivity extends Activity {
     private final View[] satirlar = new View[6];
 
     // Zikir sayfasi
+    private Zikirler zikir;
     private ZikirHalkasi halka;
     private TextView bugunToplam;
+    private View sifirlaDugme;
     private LinearLayout zikirler, hedefler;
-    private int sayi, hedef, toplam;
-    private String zikirAd;
     private Vibrator titresim;
 
     private String cizilenGun = "";
@@ -445,84 +446,332 @@ public class MainActivity extends Activity {
 
     // ------------------------------------------------------------------ zikir
 
+    private static final int[] HIZLI_HEDEF = {33, 99, 100, 500, 1000};
+
     private void baglaZikirSayfasi() {
+        zikir = new Zikirler(prefs);
         halka = findViewById(R.id.halka);
         bugunToplam = findViewById(R.id.bugunToplam);
         zikirler = findViewById(R.id.zikirler);
         hedefler = findViewById(R.id.hedefler);
+        sifirlaDugme = findViewById(R.id.sifirla);
 
-        halka.setOnClickListener(v -> say());
-        for (int i = 0; i < zikirler.getChildCount(); i++) {
-            final View c = zikirler.getChildAt(i);
-            c.setOnClickListener(v -> {
-                zikirAd = (String) c.getTag();
-                prefs.edit().putString("zikirAd", zikirAd).apply();
-                zikirCiz();
-            });
-        }
+        halka.setOnClickListener(v -> {
+            if (zikir.secili() == null) zikirPenceresi(null);
+            else say();
+        });
         for (int i = 0; i < hedefler.getChildCount(); i++) {
             final View c = hedefler.getChildAt(i);
             c.setOnClickListener(v -> {
-                hedef = Integer.parseInt((String) c.getTag());
-                prefs.edit().putInt("hedef", hedef).apply();
+                if (zikir.secili() == null) return;
+                zikir.hedefDegistir(Integer.parseInt((String) c.getTag()));
                 zikirCiz();
             });
         }
-        findViewById(R.id.sifirla).setOnClickListener(v ->
-                new AlertDialog.Builder(this, android.R.style.Theme_Material_Light_Dialog_Alert)
-                        .setMessage("Sayaç sıfırlansın mı?")
-                        .setPositiveButton("Sıfırla", (d, w) -> {
-                            sayi = 0;
-                            prefs.edit().putInt("zikirSayi", 0).apply();
-                            zikirCiz();
-                        })
-                        .setNegativeButton("Vazgeç", null)
-                        .show());
-    }
-
-    private String bugunKodu() {
-        return new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new java.util.Date());
+        sifirlaDugme.setOnClickListener(v -> {
+            final Zikirler.Zikir z = zikir.secili();
+            if (z == null) return;
+            new AlertDialog.Builder(this, android.R.style.Theme_Material_Light_Dialog_Alert)
+                    .setMessage("\"" + z.ad + "\" sayacı sıfırlansın mı?\n(Kayıtlar silinmez.)")
+                    .setPositiveButton("Sıfırla", (d, w) -> {
+                        zikir.sifirla();
+                        zikirCiz();
+                    })
+                    .setNegativeButton("Vazgeç", null)
+                    .show();
+        });
+        bugunToplam.setOnClickListener(v -> kayitlarPenceresi());
     }
 
     private void zikirYukle() {
-        sayi = prefs.getInt("zikirSayi", 0);
-        hedef = prefs.getInt("hedef", 33);
-        zikirAd = prefs.getString("zikirAd", "Sübhanallah");
-        toplam = bugunKodu().equals(prefs.getString("toplamGun", "")) ? prefs.getInt("toplam", 0) : 0;
         zikirCiz();
     }
 
     private void say() {
-        sayi++;
-        String g = bugunKodu();
-        if (!g.equals(prefs.getString("toplamGun", ""))) toplam = 0; // yeni gun
-        toplam++;
-        prefs.edit().putInt("zikirSayi", sayi).putInt("toplam", toplam).putString("toplamGun", g).apply();
+        boolean tamam = zikir.say();
         zikirCiz();
-        titret();
+        titret(tamam ? 350 : 15);
     }
 
+    /** Zikir sayfasini veriye gore yeniden kurar. */
     private void zikirCiz() {
-        halka.ayarla(sayi, hedef, zikirAd);
-        bugunToplam.setText("Bugün toplam: " + toplam);
-        for (int i = 0; i < zikirler.getChildCount(); i++) {
-            View c = zikirler.getChildAt(i);
-            c.setSelected(c.getTag().equals(zikirAd));
+        Zikirler.Zikir s = zikir.secili();
+        halka.ayarla(s != null ? s.sayi : 0, s != null ? s.hedef : 33, s != null ? s.ad : null);
+        int bugun = zikir.bugunToplam();
+        bugunToplam.setText(bugun > 0 ? "Kayıtlar • Bugün " + bugun : "Kayıtlar");
+
+        // Ust siradaki zikirler + ekle dugmesi
+        zikirler.removeAllViews();
+        for (final Zikirler.Zikir z : zikir.liste) {
+            TextView t = cip(z.ad);
+            t.setSelected(s != null && z.id == s.id);
+            t.setOnClickListener(v -> {
+                zikir.sec(z.id);
+                zikirCiz();
+            });
+            t.setOnLongClickListener(v -> {
+                zikirSecenekleri(z);
+                return true;
+            });
+            zikirler.addView(t);
         }
+        TextView ekle = cip(zikir.liste.isEmpty() ? "+  Zikir ekle" : "+  Ekle");
+        ekle.setOnClickListener(v -> zikirPenceresi(null));
+        zikirler.addView(ekle);
+        if (s != null) {
+            // secili zikir gorunur olsun
+            final View secili = zikirler.getChildAt(zikir.liste.indexOf(s));
+            zikirler.post(() -> {
+                View kap = (View) zikirler.getParent();
+                int x = secili.getLeft() - dp(20) > 0 ? (int) (secili.getLeft() - dp(20)) : 0;
+                if (secili.getRight() > kap.getScrollX() + kap.getWidth() || secili.getLeft() < kap.getScrollX()) {
+                    kap.scrollTo(x, 0);
+                }
+            });
+        }
+
         for (int i = 0; i < hedefler.getChildCount(); i++) {
             View c = hedefler.getChildAt(i);
-            c.setSelected(c.getTag().equals(String.valueOf(hedef)));
+            c.setSelected(s != null && c.getTag().equals(String.valueOf(s.hedef)));
         }
+        hedefler.setAlpha(s != null ? 1f : 0.4f);
+        sifirlaDugme.setAlpha(s != null ? 1f : 0.4f);
+    }
+
+    private TextView cip(String yazi) {
+        TextView t = new TextView(this);
+        t.setText(yazi);
+        t.setTextSize(15);
+        t.setTypeface(t.getTypeface(), android.graphics.Typeface.BOLD);
+        t.setTextColor(getResources().getColorStateList(R.color.cip_yazi, getTheme()));
+        t.setBackgroundResource(R.drawable.bg_cip);
+        t.setGravity(android.view.Gravity.CENTER);
+        t.setMaxLines(1);
+        int yatay = (int) dp(18);
+        t.setPadding(yatay, 0, yatay, 0);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, (int) dp(44));
+        lp.rightMargin = (int) dp(8);
+        t.setLayoutParams(lp);
+        return t;
+    }
+
+    private void zikirSecenekleri(final Zikirler.Zikir z) {
+        new AlertDialog.Builder(this, android.R.style.Theme_Material_Light_Dialog_Alert)
+                .setTitle(z.ad)
+                .setItems(new String[]{"Düzenle", "Sil"}, (d, hangisi) -> {
+                    if (hangisi == 0) {
+                        zikirPenceresi(z);
+                    } else {
+                        new AlertDialog.Builder(this, android.R.style.Theme_Material_Light_Dialog_Alert)
+                                .setMessage("\"" + z.ad + "\" silinsin mi?\n(Geçmiş kayıtlar silinmez.)")
+                                .setPositiveButton("Sil", (d2, w) -> {
+                                    zikir.sil(z);
+                                    zikirCiz();
+                                })
+                                .setNegativeButton("Vazgeç", null)
+                                .show();
+                    }
+                })
+                .show();
+    }
+
+    /** Yeni zikir (z == null) ya da var olani duzenleme penceresi. */
+    private void zikirPenceresi(final Zikirler.Zikir z) {
+        final View v = LayoutInflater.from(this).inflate(R.layout.dialog_zikir, null);
+        final EditText ad = v.findViewById(R.id.zikirAdi);
+        final EditText sayi = v.findViewById(R.id.hedefSayi);
+        final LinearLayout hizli = v.findViewById(R.id.hizliHedef);
+        final int[] hedef = {z != null ? z.hedef : 33};
+
+        final Runnable hizliCiz = () -> {
+            for (int i = 0; i < hizli.getChildCount(); i++) {
+                hizli.getChildAt(i).setSelected(HIZLI_HEDEF[i] == hedef[0]);
+            }
+        };
+        for (final int h : HIZLI_HEDEF) {
+            TextView t = cip(String.valueOf(h));
+            t.setPadding(0, 0, 0, 0);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, (int) dp(42), 1f);
+            lp.rightMargin = h == 1000 ? 0 : (int) dp(6);
+            t.setLayoutParams(lp);
+            t.setOnClickListener(x -> {
+                hedef[0] = h;
+                sayi.setText("");
+                hizliCiz.run();
+            });
+            hizli.addView(t);
+        }
+        if (z != null) {
+            ad.setText(z.ad);
+            ad.setSelection(ad.getText().length());
+            boolean hizliMi = false;
+            for (int h : HIZLI_HEDEF) if (h == z.hedef) hizliMi = true;
+            if (!hizliMi) sayi.setText(String.valueOf(z.hedef));
+        }
+        hizliCiz.run();
+        sayi.addTextChangedListener(new android.text.TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int a, int b, int c) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int a, int b, int c) {
+            }
+
+            @Override
+            public void afterTextChanged(android.text.Editable s) {
+                try {
+                    int n = Integer.parseInt(s.toString().trim());
+                    if (n > 0) {
+                        hedef[0] = n;
+                        hizliCiz.run();
+                    }
+                } catch (NumberFormatException ignored) {
+                }
+            }
+        });
+
+        final AlertDialog d = new AlertDialog.Builder(this, android.R.style.Theme_Material_Light_Dialog_Alert)
+                .setTitle(z == null ? "Yeni zikir" : "Zikri düzenle")
+                .setView(v)
+                .setPositiveButton("Kaydet", null)
+                .setNegativeButton("Vazgeç", null)
+                .create();
+        d.setOnShowListener(x -> {
+            d.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(b -> {
+                String a = ad.getText().toString().trim();
+                if (a.isEmpty()) {
+                    ad.setError("Zikrin adını yazın");
+                    return;
+                }
+                if (z == null) zikir.ekle(a, hedef[0]);
+                else zikir.duzenle(z, a, hedef[0]);
+                d.dismiss();
+                zikirCiz();
+            });
+            ad.requestFocus();
+            if (d.getWindow() != null) {
+                d.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE);
+            }
+        });
+        d.show();
+    }
+
+    /** Gun gun kim ne kadar: tam ekran liste. */
+    private void kayitlarPenceresi() {
+        final android.app.Dialog d = new android.app.Dialog(this, android.R.style.Theme_Material_Light_NoActionBar);
+        d.setContentView(R.layout.dialog_kayitlar);
+        if (d.getWindow() != null) {
+            d.getWindow().setStatusBarColor(getColor(R.color.krem));
+            d.getWindow().getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
+        }
+        final LinearLayout liste = d.findViewById(R.id.kayitListe);
+        final TextView bugunSayi = d.findViewById(R.id.bugunSayi);
+        final TextView ozet = d.findViewById(R.id.ozet);
+        d.findViewById(R.id.kapat).setOnClickListener(v -> d.dismiss());
+
+        final Runnable doldur = () -> {
+            liste.removeAllViews();
+            List<Zikirler.GunKaydi> kayit = zikir.kayitlar();
+            int bugun = zikir.bugunToplam();
+            bugunSayi.setText(String.valueOf(bugun));
+            int gunSayisi = kayit.size();
+            ozet.setText(gunSayisi == 0 ? "Henüz kayıt yok" : gunSayisi + " günün kaydı var");
+
+            if (kayit.isEmpty()) {
+                TextView bos = new TextView(this);
+                bos.setText("Zikir çektikçe burada gün gün görünecek.");
+                bos.setTextColor(getColor(R.color.gri));
+                bos.setTextSize(15);
+                bos.setGravity(android.view.Gravity.CENTER);
+                bos.setPadding(0, (int) dp(30), 0, 0);
+                liste.addView(bos);
+                return;
+            }
+            SimpleDateFormat okunan = new SimpleDateFormat("d MMMM yyyy, EEEE", TR);
+            SimpleDateFormat ham = new SimpleDateFormat("yyyy-MM-dd", Locale.US);
+            String bugunKod = Zikirler.bugun();
+            Calendar dun = Calendar.getInstance();
+            dun.add(Calendar.DAY_OF_YEAR, -1);
+            String dunKod = ham.format(dun.getTime());
+
+            for (Zikirler.GunKaydi k : kayit) {
+                String baslik;
+                if (k.gun.equals(bugunKod)) baslik = "Bugün";
+                else if (k.gun.equals(dunKod)) baslik = "Dün";
+                else {
+                    try {
+                        baslik = okunan.format(ham.parse(k.gun));
+                    } catch (Exception e) {
+                        baslik = k.gun;
+                    }
+                }
+                liste.addView(kayitKarti(baslik, k));
+            }
+        };
+        doldur.run();
+
+        d.findViewById(R.id.temizle).setOnClickListener(v -> {
+            if (zikir.kayitlar().isEmpty()) return;
+            new AlertDialog.Builder(this, android.R.style.Theme_Material_Light_Dialog_Alert)
+                    .setMessage("Tüm kayıtlar silinsin mi?\nBu geri alınamaz. Zikirleriniz ve sayaçlarınız kalır.")
+                    .setPositiveButton("Sil", (x, w) -> {
+                        zikir.kayitlariTemizle();
+                        doldur.run();
+                        zikirCiz();
+                    })
+                    .setNegativeButton("Vazgeç", null)
+                    .show();
+        });
+        d.show();
+    }
+
+    private View kayitKarti(String baslik, Zikirler.GunKaydi k) {
+        LinearLayout kart = new LinearLayout(this);
+        kart.setOrientation(LinearLayout.VERTICAL);
+        kart.setBackgroundResource(R.drawable.bg_kart);
+        int p = (int) dp(16);
+        kart.setPadding(p, (int) dp(12), p, (int) dp(12));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lp.bottomMargin = (int) dp(8);
+        kart.setLayoutParams(lp);
+
+        kart.addView(kayitSatiri(baslik, String.valueOf(k.toplam), true));
+        for (int i = 0; i < k.adlar.size(); i++) {
+            kart.addView(kayitSatiri(k.adlar.get(i), String.valueOf(k.adetler.get(i)), false));
+        }
+        return kart;
+    }
+
+    private View kayitSatiri(String sol, String sag, boolean baslik) {
+        LinearLayout s = new LinearLayout(this);
+        s.setOrientation(LinearLayout.HORIZONTAL);
+        s.setPadding(0, baslik ? 0 : (int) dp(6), 0, baslik ? (int) dp(4) : 0);
+        TextView a = new TextView(this);
+        a.setText(sol);
+        a.setTextSize(baslik ? 16 : 15);
+        a.setTextColor(getColor(baslik ? R.color.yesil : R.color.gri));
+        if (baslik) a.setTypeface(a.getTypeface(), android.graphics.Typeface.BOLD);
+        s.addView(a, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
+        TextView b = new TextView(this);
+        b.setText(sag);
+        b.setTextSize(baslik ? 18 : 15);
+        b.setTextColor(getColor(baslik ? R.color.altin : R.color.yesil));
+        b.setTypeface(b.getTypeface(), android.graphics.Typeface.BOLD);
+        s.addView(b);
+        return s;
     }
 
     @SuppressWarnings("deprecation")
-    private void titret() {
+    private void titret(long ms) {
         if (titresim == null || !titresim.hasVibrator()) return;
         try {
             if (Build.VERSION.SDK_INT >= 26) {
-                titresim.vibrate(VibrationEffect.createOneShot(15, VibrationEffect.DEFAULT_AMPLITUDE));
+                titresim.vibrate(VibrationEffect.createOneShot(ms, VibrationEffect.DEFAULT_AMPLITUDE));
             } else {
-                titresim.vibrate(15);
+                titresim.vibrate(ms);
             }
         } catch (Exception ignored) {
         }
