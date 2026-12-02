@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="yesil">#1A3A2F</color>
+    <color name="yesil2">#2A5A48</color>
+    <color name="altin">#C9A86A</color>
+    <color name="krem">#FAF7F0</color>
+    <color name="bej">#EDE8DE</color>
+    <color name="gri">#6B7A70</color>
+    <color name="gri_acik">#8A9A90</color>
+    <color name="cizgi">#E9E1D0</color>
+    <color name="aktif_satir">#EEF4EF</color>
+    <color name="beyaz">#FFFFFF</color>
+</resources>

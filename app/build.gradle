@@ -1,10 +1,52 @@
-plugins{id "com.android.application"}
-android{namespace "com.huzur.namaz"
-compileSdk 34
-defaultConfig{applicationId "com.huzur.namaz"
-minSdk 24
-targetSdk 34
-versionCode 1
-versionName "1.0"}
-buildTypes{release{minifyEnabled false}}}
-dependencies{implementation "androidx.appcompat:appcompat:1.6.1"}
+plugins {
+    id "com.android.application"
+}
+
+// GitHub Actions her derlemede artan bir numara verir; boylece yeni APK
+// eskisinin uzerine guncelleme olarak kurulur.
+def runNumber = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInteger()
+
+android {
+    namespace "com.huzur.namaz"
+    compileSdk 34
+
+    defaultConfig {
+        applicationId "com.huzur.namaz"
+        minSdk 24
+        targetSdk 34
+        versionCode runNumber
+        versionName "2.0." + runNumber
+    }
+
+    // Sabit imza: her derleme ayni anahtarla imzalanir, guncelleme sorunsuz kurulur.
+    signingConfigs {
+        sabit {
+            storeFile rootProject.file("keystore/namaz.p12")
+            storeType "pkcs12"
+            storePassword "namazvakitleri"
+            keyAlias "namaz"
+            keyPassword "namazvakitleri"
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.sabit
+        }
+        debug {
+            signingConfig signingConfigs.sabit
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+        encoding "UTF-8"
+    }
+
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
+    }
+}

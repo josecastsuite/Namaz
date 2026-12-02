@@ -1,18 +1,29 @@
-Namaz Vakitleri - APK Yapimi (Annen icin)
-Aynisi, HTML den APK ya cevrilmis hali.
+# Namaz Vakitleri
 
-EN KOLAY YOL - 2 dakika (Android Studio suz):
-1. https://www.pwabuilder.com adresine git
-2. HTML onizleme linkini yapistir, Android APK indir.
+Annem için yazılmış sade bir Android uygulaması (tamamen native, Java).
 
-GERCEK APK - Android Studio ile (onerilen, reklamsiz):
-1. Android Studio yu ac > Open > Bu klasoru sec (NamazVakitleri-APK)
-2. Gradle senkronize olmasini bekle (internet gerekli, 1 kere)
-3. Build > Build App Bundle(s) / APK(s) > Build APK(s)
-4. Cikan APK: app/build/outputs/apk/debug/app-debug.apk - annenin telefonuna at, kur.
+## Özellikler
+- **Vakitler:** Konum telefondan otomatik alınır, il/ilçe adı gösterilir. Vakitler Diyanet yöntemiyle hesaplanır (Aladhan, method 13).
+- **Sıradaki vakit:** Saniye saniye geri sayım ve ilerleme çubuğu.
+- **Tarih:** Miladi ve Hicri tarih (Türkçe ay adlarıyla).
+- **Çevrimdışı:** Bu ayın ve gelecek ayın vakitleri telefonda saklanır, internet yokken de çalışır.
+- **Zikirmatik:** Sübhanallah / Elhamdülillah / Allahu Ekber, hedef 33/99/100/500. Sayı telefonda saklanır, "Bugün toplam" her gün sıfırlanır.
+- Sekmeler arasında sağa-sola kaydırarak geçilir.
 
-Ozellikler:
-- Konum telefondan otomatik, sehir degisirse kapat-ac yeterli
-- Ustte hap: Vakitler | Zikir, kaydirarak gecis
-- Vakitler: Diyanet yontemi (Aladhan method 13)
-- Zikirmatik: Daire + hedef 33/99/100/500, sayi telefonda saklanir
+## Derleme (GitHub)
+`main` dalına her gönderimde GitHub Actions APK'yı derler:
+**Actions → son çalışma → Artifacts → NamazVakitleri-APK** (zip içinde `NamazVakitleri.apk`).
+
+Telefondan kolay indirmek için sürüm etiketi atın; APK, **Releases** sayfasına eklenir:
+```
+git tag v1.0
+git push origin v1.0
+```
+
+## İmza
+Her derleme `keystore/namaz.p12` anahtarıyla imzalanır. Böylece yeni APK eskisinin
+üzerine **güncelleme** olarak kurulur ve zikir sayısı kaybolmaz. Bu anahtarı silmeyin
+veya değiştirmeyin; değişirse telefondaki uygulamayı önce kaldırmak gerekir.
+
+## Android Studio ile
+Klasörü açın, Gradle senkronize olunca **Build → Build APK(s)**.
