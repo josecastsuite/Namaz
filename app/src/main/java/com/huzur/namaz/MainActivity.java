@@ -21,6 +21,7 @@ import android.view.GestureDetector;
 import android.view.LayoutInflater;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
@@ -63,7 +64,8 @@ public class MainActivity extends Activity {
     private ZikirHalkasi halka;
     private TextView bugunToplam;
     private View sifirlaDugme;
-    private LinearLayout zikirler, hedefler;
+    private AkisDuzeni zikirler;
+    private LinearLayout hedefler;
     private Vibrator titresim;
 
     private String cizilenGun = "";
@@ -518,17 +520,6 @@ public class MainActivity extends Activity {
         TextView ekle = cip(zikir.liste.isEmpty() ? "+  Zikir ekle" : "+  Ekle");
         ekle.setOnClickListener(v -> zikirPenceresi(null));
         zikirler.addView(ekle);
-        if (s != null) {
-            // secili zikir gorunur olsun
-            final View secili = zikirler.getChildAt(zikir.liste.indexOf(s));
-            zikirler.post(() -> {
-                View kap = (View) zikirler.getParent();
-                int x = secili.getLeft() - dp(20) > 0 ? (int) (secili.getLeft() - dp(20)) : 0;
-                if (secili.getRight() > kap.getScrollX() + kap.getWidth() || secili.getLeft() < kap.getScrollX()) {
-                    kap.scrollTo(x, 0);
-                }
-            });
-        }
 
         for (int i = 0; i < hedefler.getChildCount(); i++) {
             View c = hedefler.getChildAt(i);
@@ -547,12 +538,10 @@ public class MainActivity extends Activity {
         t.setBackgroundResource(R.drawable.bg_cip);
         t.setGravity(android.view.Gravity.CENTER);
         t.setMaxLines(1);
+        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
         int yatay = (int) dp(18);
         t.setPadding(yatay, 0, yatay, 0);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, (int) dp(44));
-        lp.rightMargin = (int) dp(8);
-        t.setLayoutParams(lp);
+        t.setLayoutParams(new ViewGroup.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, (int) dp(44)));
         return t;
     }
 

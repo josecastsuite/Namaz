@@ -63,6 +63,14 @@ public class ZikirHalkasi extends View {
     }
 
     @Override
+    protected void onMeasure(int wSpec, int hSpec) {
+        int w = MeasureSpec.getSize(wSpec);
+        int ekranYuk = getResources().getDisplayMetrics().heightPixels;
+        int h = (int) Math.min(w * 0.92f, ekranYuk * 0.46f);
+        setMeasuredDimension(w, h);
+    }
+
+    @Override
     protected void onSizeChanged(int w, int h, int ow, int oh) {
         cx = w / 2f;
         cy = h / 2f;
